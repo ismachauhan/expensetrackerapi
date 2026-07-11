@@ -1,16 +1,14 @@
 from fastapi import FastAPI
 
-from app.database.connection import Base, engine
-
-# Import the model so SQLAlchemy knows it exists
-from app.models.user import User
+from app.api.auth import router as auth_router
 
 app = FastAPI()
+
+app.include_router(auth_router)
 
 
 @app.get("/")
 def home():
-    return {"message": "Expense Tracker API is running!"}
-
-
-Base.metadata.create_all(bind=engine)
+    return {
+        "message": "Expense Tracker API"
+    }
