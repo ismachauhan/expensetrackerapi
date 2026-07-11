@@ -1,17 +1,16 @@
-@app.get("/users/{user_id}")
-def get_user(user_id: int):
-    if user_id == 1:
-        return {
-            "id": 1,
-            "name": "Isma"
-        }
+from fastapi import FastAPI
 
-    elif user_id == 2:
-        return {
-            "id": 2,
-            "name": "Rahul"
-        }
+from app.database.connection import Base, engine
 
-    return {
-        "error": "User not found"
-    }
+# Import the model so SQLAlchemy knows it exists
+from app.models.user import User
+
+app = FastAPI()
+
+
+@app.get("/")
+def home():
+    return {"message": "Expense Tracker API is running!"}
+
+
+Base.metadata.create_all(bind=engine)
