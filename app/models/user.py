@@ -1,7 +1,8 @@
 from sqlalchemy import Boolean, String, Text
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database.connection import Base
+from app.models.expense import Expense
 
 
 class User(Base):
@@ -12,3 +13,8 @@ class User(Base):
     email: Mapped[str] = mapped_column(String(255), unique=True, nullable=False)
     password_hash: Mapped[str] = mapped_column(Text, nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+
+    expenses: Mapped[list["Expense"]] = relationship(
+        back_populates="user",
+        cascade="all, delete-orphan"
+    )
