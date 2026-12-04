@@ -14,9 +14,70 @@ def create_new_expense(
         db, expense_data, user_id
     )
 
+from fastapi import HTTPException
 
-def list_expenses(db: Session, user_id: int):
-    return expense_repository.get_all_expenses(db, user_id)
+def list_expenses(
+    db,
+    user_id,
+    search=None,
+    category=None,
+    date_from=None,
+    date_to=None,
+    sort_by="date",
+    sort_order="desc",
+    skip=0,
+    limit=10,
+):
+    if date_from and date_to and date_from > date_to:
+        raise HTTPException(
+            status_code=422,
+            detail="date_from cannot be later than date_to",
+        )
+
+    expenses, total = expense_repository.get_all_expenses(
+        db=db,
+        user_id=user_id,
+        search=search,
+        category=category,
+        date_from=date_from,
+        date_to=date_to,
+        sort_by=sort_by,
+        sort_order=sort_order,
+        skip=skip,
+        limit=limit,
+    )
+
+    return {
+        "items": expenses,
+        "total": total,
+        "skip": skip,
+        "limit": limit,
+    }
+    if date_from and date_to and date_from > date_to:
+        raise HTTPException(
+            status_code=400,
+            detail="Start date cannot be after end date"
+        )
+
+    expenses, total = expense_repository.get_all_expenses(
+        db=db,
+        user_id=user_id,
+        search=search,
+        category=category,
+        date_from=date_from,
+        date_to=date_to,
+        sort_by=sort_by,
+        sort_order=sort_order,
+        skip=skip,
+        limit=limit
+    )
+
+    return {
+        "items": expenses,
+        "total": total,
+        "skip": skip,
+        "limit": limit
+    }
 
 
 def get_single_expense(
