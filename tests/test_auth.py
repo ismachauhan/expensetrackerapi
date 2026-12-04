@@ -40,3 +40,31 @@ def test_invalid_login(client):
         }
     )
     assert response.status_code == 401
+
+
+
+def test_login_with_wrong_password(client):
+    # Register a user
+    client.post("/auth/register", json={
+        "full_name": "Login Tester",
+        "email": "wrongpass@example.com",
+        "password": "CorrectPassword123"
+    })
+
+    # Attempt login with incorrect password
+    response = client.post("/auth/login", data={
+        "username": "wrongpass@example.com",
+        "password": "IncorrectPassword123"
+    })
+
+    assert response.status_code == 401
+
+
+def test_invalid_jwt_token(client):
+    headers = {
+        "Authorization": "Bearer invalid.token.here"
+    }
+
+    response = client.get("/auth/me", headers=headers)
+
+    assert response.status_code == 401

@@ -308,3 +308,68 @@ def test_expense_filtering_sorting_and_pagination(client):
     assert response.status_code == 200
     assert len(response.json()["items"]) == 1
     assert response.json()["total"] == 3
+
+
+def test_invalid_expense_data(client):
+    token = get_token(client)
+    headers = {"Authorization": f"Bearer {token}"}
+
+    # Negative amount should be rejected
+    response = client.post(
+        "/expenses/",
+        headers=headers,
+        json={
+            "title": "Invalid Expense",
+            "amount": -500,
+            "category": "Food",
+            "expense_date": "2026-12-04"
+        }
+    )
+
+    assert response.status_code == 422
+
+    # Missing required title should be rejected
+    response = client.post(
+        "/expenses/",
+        headers=headers,
+        json={
+            "amount": 500,
+            "category": "Food",
+            "expense_date": "2026-12-04"
+        }
+    )
+
+    assert response.status_code == 422
+
+
+def test_invalid_expense_date_range(client):
+    token = get_token(client)
+    headers = {"Authorization": f"Bearer {token}"}
+
+    response = client.get(
+        "/expenses/?date_from=2026-12-10&date_to=2026-12-01",
+        headers=headers
+    )
+
+    assert response.status_code == 422
+
+
+
+def test_nonexistent_expense_id(client):
+    token = get_token(client)
+    headers = {"Authorization": f"Bearer {token}"}
+
+    update_response = client.patch(
+        "/expenses/999999",
+        headers=headers,
+        json={"title": "Updated Expense"}
+    )
+
+    assert update_response.status_code == 404
+
+    delete_response = client.delete(
+        "/expenses/999999",
+        headers=headers
+    )
+
+    assert delete_response.status_code == 404

@@ -91,3 +91,64 @@ def test_budget_over_spending_status(client):
     assert float(response.json()["spent"]) == 6000.0
     assert float(response.json()["remaining"]) == -1000.0
     assert response.json()["is_over_budget"] is True
+
+
+def test_nonexistent_budget_id(client):
+    client.post("/auth/register", json={
+        "full_name": "Missing Budget Tester",
+        "email": "missingbudget@example.com",
+        "password": "TestPassword123"
+    })
+
+    login = client.post("/auth/login", data={
+        "username": "missingbudget@example.com",
+        "password": "TestPassword123"
+    })
+
+    token = login.json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+
+    response = client.get(
+        "/budgets/999999",
+        headers=headers
+    )
+
+    assert response.status_code == 404
+
+
+def test_duplicate_budget_creation(client):
+    client.post("/auth/register", json={
+        "full_name": "Duplicate Budget Tester",
+        "email": "duplicatebudget@example.com",
+        "password": "TestPassword123"
+    })
+
+    login = client.post("/auth/login", data={
+        "username": "duplicatebudget@example.com",
+        "password": "TestPassword123"
+    })
+
+    token = login.json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+
+    payload = {
+        "category": "Food",
+        "amount": 5000,
+        "month": "2026-12-01"
+    }
+
+    first_response = client.post(
+        "/budgets/",
+        headers=headers,
+        json=payload
+    )
+
+    assert first_response.status_code == 201
+
+    second_response = client.post(
+        "/budgets/",
+        headers=headers,
+        json=payload
+    )
+
+    assert second_response.status_code == 409
