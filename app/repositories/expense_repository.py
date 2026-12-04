@@ -4,6 +4,9 @@ from sqlalchemy.orm import Session
 from app.models.expense import Expense
 from app.schemas.expense import ExpenseCreate
 
+from datetime import date
+
+
 
 def create_expense(db: Session, expense_data: ExpenseCreate, user_id: int):
     expense = Expense(
@@ -82,3 +85,56 @@ def update_expense(db: Session, expense: Expense, update_data: dict):
 def delete_expense(db: Session, expense: Expense):
     db.delete(expense)
     db.commit()
+
+def get_expense_analytics(db, user_id: int):
+    total_expenses = db.query(func.count(Expense.id)).filter(
+        Expense.user_id == user_id
+    ).scalar()
+
+    total_spending = db.query(func.sum(Expense.amount)).filter(
+        Expense.user_id == user_id
+    ).scalar() or 0
+
+    average_expense = db.query(func.avg(Expense.amount)).filter(
+        Expense.user_id == user_id
+    ).scalar() or 0
+
+    highest_expense = db.query(func.max(Expense.amount)).filter(
+        Expense.user_id == user_id
+    ).scalar() or 0
+
+    category_breakdown = (
+        db.query(
+            Expense.category,
+            func.sum(Expense.amount).label("total")
+        )
+        .filter(Expense.user_id == user_id)
+        .group_by(Expense.category)
+        .all()
+    )
+
+    monthly_spending = (
+        db.query(
+            func.to_char(Expense.expense_date, 'YYYY-MM').label("month"),
+            func.sum(Expense.amount).label("total")
+        )
+        .filter(Expense.user_id == user_id)
+        .group_by("month")
+        .order_by("month")
+        .all()
+    )
+
+    return {
+        "total_expenses": total_expenses,
+        "total_spending": total_spending,
+        "average_expense": average_expense,
+        "highest_expense": highest_expense,
+        "category_breakdown": [
+            {"category": category, "total": total}
+            for category, total in category_breakdown
+        ],
+        "monthly_spending": [
+            {"month": month, "total": total}
+            for month, total in monthly_spending
+        ]
+    }
