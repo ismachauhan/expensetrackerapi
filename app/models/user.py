@@ -3,6 +3,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database.connection import Base
 from app.models.expense import Expense
+from app.models.budget import Budget
 
 
 class User(Base):
@@ -18,3 +19,7 @@ class User(Base):
         back_populates="user",
         cascade="all, delete-orphan"
     )
+    budgets: Mapped[list["Budget"]] = relationship(
+    back_populates="user",
+    cascade="all, delete-orphan"
+)
